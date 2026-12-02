@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\HospitalRequest;
 
 class PageController extends Controller
 {
@@ -34,8 +34,18 @@ class PageController extends Controller
         return view('pages.request_blood');
     }
 
-    public function live_update(){
-        return view('pages.live_update');
+    public function live_update()
+    {
+        $today = today();
+        $requests = HospitalRequest::query()
+            ->whereBetween('blood_needed_on', [$today->toDateString(), $today->copy()->addDays(29)->toDateString()])
+            ->selectRaw('blood_group, SUM(unit) AS units, MIN(blood_needed_on) AS earliest_date')
+            ->groupBy('blood_group')
+            ->orderBy('earliest_date')
+            ->orderBy('blood_group')
+            ->get();
+
+        return view('pages.live_update', ['requests' => $requests]);
     }
 
 }

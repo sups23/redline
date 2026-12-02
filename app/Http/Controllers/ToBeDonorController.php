@@ -29,6 +29,6 @@ class ToBeDonorController extends Controller
             'bloodgroup' => $data['bloodgroup'],
         ]);
 
-        return redirect()->route('pages.live_update')->with('success', 'Donor Added.');
+        return redirect()->route('pages.live_update')->with('pledge_received', true);
     }
 }
