@@ -1,0 +1,46 @@
+name: redline
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: redline
+      MYSQL_USER: redline
+      MYSQL_PASSWORD: ${REDLINE_DB_PASSWORD:?Run docker/local-env first}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    build: .
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${REDLINE_APP_KEY:?Run docker/local-env first}
+      APP_URL: http://127.0.0.1:${REDLINE_PORT:-18089}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: redline
+      DB_USERNAME: redline
+      DB_PASSWORD: ${REDLINE_DB_PASSWORD:?Run docker/local-env first}
+      MAIL_MAILER: log
+      QUEUE_CONNECTION: sync
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${REDLINE_PORT:-18089}:80"
+    volumes:
+      - storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  database:
+  storage:

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run from the repository root. Publish a complete file without overwriting one.
+set -eu
+if [ -f .env.docker ]; then exit 0; fi
+umask 077
+tmp=$(mktemp .env.docker.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+key=$(openssl rand -base64 32)
+password=$(openssl rand -hex 24)
+sed -e "s|^REDLINE_APP_KEY=generate$|REDLINE_APP_KEY=base64:$key|" \
+    -e "s|^REDLINE_DB_PASSWORD=generate$|REDLINE_DB_PASSWORD=$password|" \
+    .env.docker.example > "$tmp"
+ln "$tmp" .env.docker
